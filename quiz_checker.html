@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EvalBee-Style Quiz Checker</title>
+
+<style>
+  :root {
+    --bg: #0e0e1a;
+    --fg: #f1f1f1;
+    --accent: #3fa9f5;
+    --card: #1b1b2f;
+    --accent2: #f5a623;
+  }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #111827, #1e293b);
+    color: var(--fg);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 0;
+  }
+  .container {
+    width: 420px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    padding: 25px 30px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.8em;
+    margin-bottom: 10px;
+    color: var(--accent);
+  }
+  h3 {
+    text-align: center;
+    color: var(--accent2);
+    margin-top: 0;
+    font-weight: normal;
+    font-size: 1em;
+  }
+  button {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.2s ease-in-out;
+    margin-top: 10px;
+  }
+  button:hover { background: #60b5f8; }
+  #reader {
+    width: 100%;
+    height: 320px;
+    margin-top: 15px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #warning {
+    background: #f5a62333;
+    color: #ffc107;
+    border: 1px solid #f5a62355;
+    padding: 10px;
+    text-align: center;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
+  #resultBox {
+    background: #222;
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 0.95em;
+  }
+</style>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+
+<div class="container">
+  <h1>Quiz Checker</h1>
+  <h3>QR & Results Recorder</h3>
+
+  <div id="warning" style="display:none;"></div>
+
+  <div id="reader"></div>
+  <button id="startBtn">Request Camera Permission</button>
+
+  <div id="resultBox">Scan the QR code on a printed answer sheet.</div>
+</div>
+
+<script>
+const warningBox = document.getElementById('warning');
+const startBtn = document.getElementById('startBtn');
+const resultBox = document.getElementById('resultBox');
+
+if (location.protocol === "file:") {
+  warningBox.style.display = "block";
+  warningBox.textContent = "⚠️ This file is opened locally. Camera access is blocked. Please open via localhost or https://";
+}
+
+let html5QrCode;
+async function startScanner() {
+  if (location.protocol === "file:") {
+    alert("Camera access blocked in local file mode. Please host this file on localhost or HTTPS.");
+    return;
+  }
+
+  try {
+    const cameras = await Html5Qrcode.getCameras();
+    if (cameras && cameras.length) {
+      html5QrCode = new Html5Qrcode("reader");
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        qrCodeMessage => {
+          resultBox.innerHTML = `<b>Decoded QR:</b><br>${qrCodeMessage.replace(/\|/g,'<br>')}`;
+          html5QrCode.stop();
+        }
+      );
+      startBtn.style.display = "none";
+    } else {
+      resultBox.textContent = "No cameras found on this device.";
+    }
+  } catch (err) {
+    resultBox.textContent = "Error: " + (err.message || err);
+  }
+}
+
+startBtn.addEventListener("click", startScanner);
+</script>
+</body>
+</html>
